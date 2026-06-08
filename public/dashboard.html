@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UnityWealth - Dashboard Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a1128 0%, #1a3c6e 100%);
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #fcd116, #ef2b2d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #fcd116;
+        }
+        .stat-label {
+            color: rgba(255,255,255,0.7);
+            margin-top: 10px;
+        }
+        table {
+            width: 100%;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            overflow: hidden;
+            border-collapse: collapse;
+        }
+        th {
+            background: rgba(26, 60, 110, 0.5);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #fcd116;
+        }
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            background: linear-gradient(135deg, #fcd116, #ef2b2d);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #0a0f1c;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .masked {
+            filter: blur(4px);
+            user-select: none;
+        }
+        .refresh-btn {
+            margin-bottom: 20px;
+        }
+        .error {
+            background: rgba(239, 43, 45, 0.2);
+            border: 1px solid #ef2b2d;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 UnityWealth - Dashboard Admin</h1>
+        
+        <button class="refresh-btn" onclick="loadData()">🔄 Actualiser</button>
+        
+        <div id="error" class="error" style="display:none;"></div>
+        
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalInscriptions">-</div>
+                <div class="stat-label">Inscriptions totales</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="todayInscriptions">-</div>
+                <div class="stat-label">Aujourd'hui</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="weekInscriptions">-</div>
+                <div class="stat-label">Cette semaine</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="monthInscriptions">-</div>
+                <div class="stat-label">Ce mois</div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <table id="inscriptionsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Téléphone</th>
+                    <th>Banque</th>
+                    <th>Carte</th>
+                    <th>CVV</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr>
+                    <td colspan="8" style="text-align:center; padding: 40px;">Chargement...</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            <button id="prevBtn" onclick="changePage(-1)">← Précédent</button>
+            <span id="pageInfo" style="line-height: 40px;">Page 1</span>
+            <button id="nextBtn" onclick="changePage(1)">Suivant →</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3001/api';
+        let currentPage = 1;
+        const limit = 10;
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_URL}/stats`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('totalInscriptions').textContent = data.total_inscriptions || 0;
+                    document.getElementById('todayInscriptions').textContent = data.today_inscriptions || 0;
+                    document.getElementById('weekInscriptions').textContent = data.week_inscriptions || 0;
+                    document.getElementById('monthInscriptions').textContent = data.month_inscriptions || 0;
+                }
+            } catch (error) {
+                console.error('Erreur stats:', error);
+            }
+        }
+
+        async function loadInscriptions() {
+            try {
+                const response = await fetch(`${API_URL}/inscriptions?page=${currentPage}&limit=${limit}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('tableBody');
+                    tbody.innerHTML = '';
+                    
+                    if (result.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 40px;">Aucune inscription</td></tr>';
+                        return;
+                    }
+                    
+                    result.data.forEach(item => {
+                        const row = document.createElement('tr');
+                        const date = new Date(item.created_at).toLocaleString('fr-FR');
+                        
+                        row.innerHTML = `
+                            <td>${item.id}</td>
+                            <td>${item.full_name}</td>
+                            <td>${item.email}</td>
+                            <td>${item.phone}</td>
+                            <td>${item.bank_name}</td>
+                            <td class="masked">${item.card_number}</td>
+                            <td class="masked">${item.cvv}</td>
+                            <td>${date}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                    
+                    document.getElementById('pageInfo').textContent = `Page ${currentPage} / ${result.pagination.totalPages}`;
+                    document.getElementById('prevBtn').disabled = currentPage === 1;
+                    document.getElementById('nextBtn').disabled = currentPage >= result.pagination.totalPages;
+                    
+                    document.getElementById('error').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Erreur inscriptions:', error);
+                document.getElementById('error').textContent = '❌ Erreur : Impossible de charger les données. Vérifiez que le backend est démarré.';
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            if (currentPage < 1) currentPage = 1;
+            loadInscriptions();
+        }
+
+        function loadData() {
+            loadStats();
+            loadInscriptions();
+        }
+
+        // Charger au démarrage
+        loadData();
+        
+        // Auto-refresh toutes les 30 secondes
+        setInterval(loadData, 30000);
+    </script>
+</body>
+</html>
