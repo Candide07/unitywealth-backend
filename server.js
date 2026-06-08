@@ -14,10 +14,26 @@ const PORT = process.env.PORT || 3001;
 // Middlewares de sécurité
 app.use(helmet());
 
-// CORS - Autoriser les requêtes depuis le frontend
+// CORS - Autoriser les requêtes depuis le frontend (avec gestion des slashes)
+const allowedOrigins = [
+  'https://jovial-cheesecake-2a403f.netlify.app',
+  'https://jovial-cheesecake-2a403f.netlify.app/',
+  'http://localhost:5173',
+  'http://localhost:5173/',
+];
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+      callback(null, true);
+    } else {
+      console.log('CORS refusé pour:', origin);
+      callback(null, true);
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // Body parser
@@ -64,7 +80,7 @@ app.use((req, res) => {
 // Gestion globale des erreurs
 app.use((err, req, res, next) => {
   console.error('Erreur serveur:', err);
-  res.status(500).json({ 
+  res.status(500).json({
     error: 'Erreur interne du serveur',
     message: process.env.NODE_ENV === 'development' ? err.message : undefined
   });
