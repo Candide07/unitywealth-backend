@@ -11,29 +11,16 @@ const statsRoutes = require('./routes/stats');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Middlewares de sécurité
-app.use(helmet());
-
-// CORS - Autoriser les requêtes depuis le frontend (avec gestion des slashes)
-const allowedOrigins = [
-  'https://jovial-cheesecake-2a403f.netlify.app',
-  'https://jovial-cheesecake-2a403f.netlify.app/',
-  'http://localhost:5173',
-  'http://localhost:5173/',
-];
-
+// CORS - DOIT être AVANT helmet
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
-      callback(null, true);
-    } else {
-      console.log('CORS refusé pour:', origin);
-      callback(null, true);
-    }
-  },
+  origin: true,
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Middlewares de sécurité (configuré pour ne pas bloquer CORS)
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+  crossOriginEmbedderPolicy: false,
 }));
 
 // Body parser
